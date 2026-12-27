@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Контекстно — Совместная игра</title>
     <link rel="stylesheet" href="style.css">
-    <script src="https://jsdelivr.net"></script>
 </head>
 <body>
     <div class="container">
@@ -27,7 +26,8 @@
         </div>
 
         <div id="winBanner" class="win-banner hidden">
-            <h2>Победа! Слово угадано!</h2>
+            <h2>🎉 Победа! Слово угадано!</h2>
+            <p id="winWordText"></p>
             <button id="playAgainBtn">Сыграть ещё раз</button>
         </div>
 
@@ -68,6 +68,8 @@
         </div>
     </div>
 
+    <!-- Подключаем Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="app.js"></script>
 </body>
 </html>
