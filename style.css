@@ -10,6 +10,7 @@ body {
     padding: 20px;
     display: flex;
     justify-content: center;
+    min-height: 100vh;
 }
 
 .container {
@@ -50,11 +51,20 @@ button {
     border-radius: 6px;
     cursor: pointer;
     font-weight: 600;
-    transition: background 0.2s;
+    transition: background 0.2s, transform 0.15s;
 }
 
 button:hover {
     background: #52525b;
+}
+
+button:active {
+    transform: scale(0.97);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .room-bar {
@@ -89,6 +99,7 @@ button:hover {
     gap: 8px;
     margin-bottom: 14px;
     font-size: 0.8rem;
+    flex-wrap: wrap;
 }
 
 .tag {
@@ -115,11 +126,21 @@ button:hover {
     border: 1px solid #3a3a3c;
     background: #1e1e20;
     color: #fff;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.input-group input:focus {
+    border-color: #2563eb;
 }
 
 .input-group button {
     padding: 0 20px;
     background: #2563eb;
+}
+
+.input-group button:hover {
+    background: #1d4ed8;
 }
 
 .subtitle {
@@ -155,16 +176,40 @@ button:hover {
     background: #1e1e20;
     border-left: 5px solid #ef4444;
     animation: popIn 0.25s ease;
+    transition: transform 0.15s;
 }
 
 .guess-row.hot {
     border-left-color: #22c55e;
     background: rgba(34, 197, 94, 0.15);
+    animation: popIn 0.25s ease, glowHot 1.2s ease-out;
 }
 
 .guess-row.warm {
     border-left-color: #eab308;
     background: rgba(234, 179, 8, 0.15);
+}
+
+.guess-row.cold {
+    border-left-color: #ef4444;
+    background: rgba(239, 68, 68, 0.08);
+}
+
+.guess-row.win {
+    border-left-color: #facc15;
+    background: rgba(250, 204, 21, 0.2);
+    animation: popIn 0.25s ease, winPulse 0.8s ease-out;
+}
+
+@keyframes glowHot {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+    100% { box-shadow: 0 0 20px 4px rgba(34, 197, 94, 0); }
+}
+
+@keyframes winPulse {
+    0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.8); transform: scale(1); }
+    50% { box-shadow: 0 0 30px 10px rgba(250, 204, 21, 0.4); transform: scale(1.03); }
+    100% { box-shadow: 0 0 20px 4px rgba(250, 204, 21, 0); transform: scale(1); }
 }
 
 .win-banner {
@@ -174,6 +219,16 @@ button:hover {
     border-radius: 8px;
     text-align: center;
     margin-bottom: 16px;
+    animation: popIn 0.4s ease;
+}
+
+.win-banner h2 {
+    margin: 0 0 8px;
+}
+
+.win-banner p {
+    margin: 0 0 12px;
+    color: #a1a1aa;
 }
 
 .hidden {
@@ -188,6 +243,7 @@ button:hover {
     justify-content: center;
     align-items: center;
     padding: 20px;
+    z-index: 100;
 }
 
 .modal-content {
@@ -199,6 +255,7 @@ button:hover {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    animation: popIn 0.3s ease;
 }
 
 .modal-content input, .modal-content textarea {
@@ -208,12 +265,22 @@ button:hover {
     border: 1px solid #3a3a3c;
     background: #121213;
     color: #fff;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.modal-content input:focus, .modal-content textarea:focus {
+    border-color: #2563eb;
 }
 
 .modal-actions {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
+}
+
+button.secondary {
+    background: #3a3a3c;
 }
 
 @keyframes popIn {
