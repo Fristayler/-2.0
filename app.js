@@ -1,6 +1,6 @@
 // === ВСТАВЬТЕ ВАШИ КЛЮЧИ SUPABASE НИЖЕ ===
-const SUPABASE_URL = 'https://supabase.co';
-const SUPABASE_ANON_KEY = 'ВАШ-ПУБЛИЧНЫЙ-ANON-КЛЮЧ';
+const SUPABASE_URL = 'https://449e5b66bee71710c53a6cc6aeba4def.supa.tatnet.cloud';
+const SUPABASE_ANON_KEY = 'sb_publishable_HM9gEE6ntFGPKALPvottD5iDuJma';
 // ==========================================
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
