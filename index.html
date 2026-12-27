@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Контекстно — Совместная игра</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://jsdelivr.net"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Контекстно <span id="modeBadge" class="badge">Локальный режим</span></h1>
+            <div class="top-controls">
+                <button id="openCustomModalBtn">Загадать своё слово</button>
+                <button id="newLocalGameBtn">Новое слово</button>
+            </div>
+        </header>
+
+        <div class="room-bar">
+            <span>Комната: <strong id="roomCodeDisplay">----</strong></span>
+            <button id="copyLinkBtn" class="hidden">Скопировать ссылку</button>
+            <div class="join-box">
+                <input type="text" id="joinCodeInput" placeholder="Код комнаты" maxlength="6">
+                <button id="joinRoomBtn">Войти</button>
+            </div>
+        </div>
+
+        <div id="winBanner" class="win-banner hidden">
+            <h2>Победа! Слово угадано!</h2>
+            <button id="playAgainBtn">Сыграть ещё раз</button>
+        </div>
+
+        <div class="legend">
+            <span class="tag hot">1–300 (Горячо)</span>
+            <span class="tag warm">301–1500 (Тепло)</span>
+            <span class="tag cold">&gt;1500 (Далёко)</span>
+        </div>
+
+        <form id="guessForm" class="input-group">
+            <input type="text" id="wordInput" placeholder="Введите слово..." autocomplete="off" required>
+            <button type="submit">Ввод</button>
+        </form>
+
+        <p class="subtitle">Угадайте секретное слово по смысловой близости.</p>
+        <div class="stats">Попыток: <strong id="attemptCount">0</strong></div>
+
+        <div id="lastGuessContainer" class="last-guess hidden">
+            <div class="section-label">Последнее слово</div>
+            <div id="lastGuessCard"></div>
+        </div>
+
+        <div class="section-label">Рейтинг близости (по порядку)</div>
+        <div id="guessesList" class="guesses-list"></div>
+    </div>
+
+    <!-- Модальное окно для загадывания слова -->
+    <div id="customModal" class="modal hidden">
+        <div class="modal-content">
+            <h3>Загадать своё слово другу</h3>
+            <p>Впишите секретное слово и через запятую 5–15 слов-ассоциаций, чтобы игра точно знала, какие слова близки к ответу.</p>
+            <input type="text" id="customSecretInput" placeholder="Секретное слово (например: океан)">
+            <textarea id="customAssocInput" rows="4" placeholder="Ассоциации: вода, море, волна, пляж, глубина, рыба, корабль..."></textarea>
+            <div class="modal-actions">
+                <button id="cancelModalBtn" class="secondary">Отмена</button>
+                <button id="createRoomBtn">Загадать в комнате</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
