@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Контекстно — P2P Совместная игра</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 60px;
+      overflow-x: hidden;
+    }
+
+    .container { width: 100%; max-width: 620px; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 { font-size: 1.55rem; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge-mode {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .room-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .room-info { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; flex-wrap: wrap; }
+    .room-code {
+      font-family: monospace;
+      font-weight: 700;
+      font-size: 1rem;
+      background: #0f172a;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    .btn {
+      background: #334155;
+      color: var(--text);
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+    }
+    .btn:hover { background: #475569; }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-primary:hover { background: #7dd3fc; }
+    .btn-custom { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.4); }
+    .btn-custom:hover { background: rgba(168, 85, 247, 0.32); }
+
+    .join-box { display: flex; gap: 6px; }
+    .join-box input {
+      width: 115px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .legend span { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .input-group {
+      position: relative;
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    #wordInput {
+      flex: 1;
+      padding: 14px 16px;
+      font-size: 1.05rem;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #wordInput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+
+    .status-msg {
+      min-height: 22px;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+    .status-msg.error { color: var(--red); font-weight: 600; }
+    .status-msg.success { color: var(--green); font-weight: 600; }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 12px 0 6px;
+    }
+
+    .word-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      min-height: 48px;
+    }
+
+    .word-row.latest {
+      border: 2px solid var(--accent);
+      box-shadow: 0 4px 18px rgba(56, 189, 248, 0.15);
+    }
+
+    .progress-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      opacity: 0.18;
+      z-index: 0;
+      transition: width 0.5s ease;
+    }
+
+    .word-left {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .word-text {
+      font-weight: 700;
+      font-size: 1rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .author-tag {
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.6);
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .word-right {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .zone-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .rank-num {
+      font-weight: 800;
+      font-size: 1rem;
+      min-width: 48px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes popSubmit {
+      0% { transform: scale(0.95); opacity: 0.5; }
+      60% { transform: scale(1.02); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes greenGlow {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+      70% { box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    @keyframes redShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    .fx-submit { animation: popSubmit 0.32s ease-out; }
+    .fx-green { animation: popSubmit 0.3s ease-out, greenGlow 0.9s ease-out; border-color: var(--green) !important; }
+    .fx-red { animation: redShake 0.4s ease-in-out; border-color: var(--red) !important; }
+
+    .win-banner {
+      display: none;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(56, 189, 248, 0.2));
+      border: 2px solid var(--green);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .win-banner.show { display: block; animation: popSubmit 0.4s ease-out; }
+    .win-banner h2 { color: var(--green); margin-bottom: 6px; font-size: 1.35rem; }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+    }
+    .modal-card h3 { margin-bottom: 8px; font-size: 1.15rem; }
+    .modal-card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; line-height: 1.4; }
+    .modal-card input, .modal-card textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    .modal-card textarea { min-height: 76px; resize: vertical; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="modal-backdrop" id="customModal">
+    <div class="modal-card">
+      <h3>Загадать своё слово другу</h3>
+      <p>Впишите секретное слово и через запятую 5–15 слов-ассоциаций, чтобы игра точно знала, какие слова близки к ответу.</p>
+      <input type="text" id="customSecretInput" placeholder="Секретное слово (например: пицца)" />
+      <textarea id="customCloseInput" placeholder="Близкие слова через запятую (например: сыр, тесто, печь, италия, еда, ресторан, соус, колбаса)"></textarea>
+      <div class="modal-actions">
+        <button class="btn" id="cancelCustomBtn">Отмена</button>
+        <button class="btn btn-primary" id="saveCustomBtn">Загадать в комнате</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <h1>Контекстно <span class="badge-mode" id="syncBadge">P2P Подключение...</span></h1>
+      <div class="header-actions">
+        <button class="btn btn-custom" id="openCustomBtn">Своё слово</button>
+        <button class="btn" id="hintBtn">Подсказка</button>
+        <button class="btn btn-primary" id="newGameBtn">Новое слово</button>
+      </div>
+    </header>
+
+    <div class="room-bar">
+      <div class="room-info">
+        <span>Комната:</span>
+        <span class="room-code" id="roomCodeDisplay">----</span>
+        <button class="btn" id="copyLinkBtn">Ссылка</button>
+      </div>
+      <div class="join-box">
+        <input type="text" id="joinCodeInput" placeholder="Код комнаты" maxlength="10" />
+        <button class="btn" id="joinBtn">Войти</button>
+      </div>
+    </div>
+
+    <div class="win-banner" id="winBanner">
+      <h2>Победа! Слово угадано!</h2>
+      <p id="winDetails" style="margin-bottom: 12px; color: var(--text);"></p>
+      <button class="btn btn-primary" id="winNextBtn">Сыграть ещё раз</button>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot" style="background:var(--green)"></i> 1–300 (Горячо)</span>
+      <span><i class="dot" style="background:var(--yellow)"></i> 301–1500 (Тепло)</span>
+      <span><i class="dot" style="background:var(--red)"></i> &gt;1500 (Далёко)</span>
+    </div>
+
+    <div class="input-group">
+      <input type="text" id="wordInput" placeholder="Введите русское существительное и нажмите Enter..." autocomplete="off" />
+      <button class="btn btn-primary" id="submitBtn" style="padding: 0 20px; font-size: 1rem;">Ввод</button>
+    </div>
+
+    <div class="status-msg" id="statusMsg">Угадайте секретное слово по смысловой близости.</div>
+
+    <div class="stats-row">
+      <span>Попыток: <strong id="attemptCount">0</strong></span>
+      <span>Игроков в сети: <strong id="peersCount">1</strong></span>
+      <span>Вы: <strong id="playerNameDisplay"></strong></span>
+    </div>
+
+    <div id="latestContainer" style="display:none;">
+      <div class="section-label">Последнее слово</div>
+      <div id="latestWordSlot"></div>
+    </div>
+
+    <div class="section-label" id="listLabel" style="display:none;">Рейтинг близости (по порядку)</div>
+    <div id="wordsList"></div>
+  </div>
+
+  <script>
+    const TOPICS = [
+      { secret: "азбука", close: ["букварь","алфавит","буква","учебник","прописи","словарь","книга","чтение","школа","первоклассник","грамота","слог","текст","страница","письмо","слово","энциклопедия","тетрадь","урок","учитель","библиотека","знак","язык","речь","ручка","карандаш"], medium: ["журнал","газета","блокнот","дневник","экзамен","парта","доска","мел","знание","наука","история","смысл","фраза","глава","шрифт","печать","бумага","обложка","память","ум","культура"] },
+      { secret: "эсминец", close: ["крейсер","линкор","фрегат","корабль","флот","торпеда","подлодка","судно","катер","авианосец","моряк","капитан","адмирал","палуба","якорь","штурвал","море","океан","волна","гавань","порт","причал","верфь","воин","армия","оружие","пушка","ракета","радар","экипаж","матрос"], medium: ["вода","берег","ветер","шторм","компас","карта","маяк","остров","залив","пролив","лодка","парус","двигатель","броня","сталь","металл","война","сражение","победа","защита","граница","служба","техника","скорость"] },
+      { secret: "телескоп", close: ["обсерватория","астроном","звезда","планета","космос","галактика","луна","солнце","спутник","комета","астероид","орбита","вселенная","линза","оптика","микроскоп","бинокль","небо","созвездие","космонавт","ракета","марс","юпитер","сатурн","венера","затмение","свет","луч","стекло","зеркало"], medium: ["ночь","темнота","вечер","горизонт","воздух","атмосфера","физика","наука","учёный","открытие","прибор","аппарат","камера","фотография","расстояние","время","пространство","энергия","сигнал","экран","компьютер"] },
+      { secret: "компас", close: ["навигатор","карта","стрелка","север","юг","восток","запад","маршрут","путь","дорога","турист","поход","путешествие","ориентир","магнит","полюс","глобус","география","экспедиция","лес","горы","тайга","тропа","рюкзак","палатка","костёр","корабль","капитан","штурман","азимут"], medium: ["сторона","направление","место","точка","линия","круг","стекло","корпус","прибор","инструмент","часы","время","погода","ветер","облако","солнце","звезда","природа","земля","страна","город","поиск","помощь"] },
+      { secret: "вулкан", close: ["лава","магма","кратер","извержение","пепел","гора","землетрясение","гейзер","скала","камень","огонь","дым","жар","пламя","недра","земля","остров","камчатка","везувий","геология","стихия","катастрофа","взрыв","газ","пар","источник","вершина","склон","ущелье"], medium: ["природа","климат","температура","тепло","свет","ночь","небо","облако","туча","пыль","песок","почва","минерал","металл","золото","алмаз","океан","море","берег","опасность","сила","энергия"] },
+      { secret: "шахматы", close: ["ферзь","король","ладья","слон","конь","пешка","доска","клетка","мат","шах","пат","дебют","эндшпиль","гроссмейстер","турнир","партия","ход","фигура","игра","логика","стратегия","тактика","победа","ничья","поражение","часы","соперник","игрок","шашки","нарды"], medium: ["ум","интеллект","память","внимание","расчёт","план","задача","головоломка","решение","ошибка","риск","правило","спорт","соревнование","чемпион","медаль","кубок","клуб","стол","стул","дерево","пластик"] },
+      { secret: "оркестр", close: ["дирижёр","скрипка","виолончель","флейта","труба","барабан","пианино","рояль","музыкант","музыка","симфония","концерт","сцена","зал","ноты","партитура","мелодия","ритм","звук","инструмент","хор","опера","театр","филармония","артист","зритель","аплодисменты","гитара","арфа","кларнет"], medium: ["искусство","культура","песня","голос","слух","тишина","гармония","талант","творчество","вечер","праздник","билет","кресло","занавес","свет","микрофон","запись","радио","альбом","классика","композитор"] },
+      { secret: "аквариум", close: ["рыбка","рыба","вода","водоросли","стекло","фильтр","компрессор","улитка","черепаха","креветка","корм","пузырьки","кислород","грунт","камушки","ракушка","подсветка","питомец","океанариум","террариум","банка","сосуд","озеро","река","море","океан","плавник","чешуя","жабры","хвост"], medium: ["дом","квартира","комната","стол","уголок","природа","животное","жизнь","растение","зелень","чистота","уход","забота","наблюдение","спокойствие","отдых","красота","свет","тепло","температура"] },
+      { secret: "пекарня", close: ["хлеб","булка","батон","круассан","выпечка","мука","тесто","дрожжи","пекарь","печь","духовка","пирог","булочка","кекс","торт","кондитер","ватрушка","пончик","багет","корочка","зерно","пшеница","рожь","кондитерская","витрина","запах","аромат","утро","завтрак","кофейня"], medium: ["еда","пища","кухня","повар","рецепт","сахар","соль","масло","молоко","яйцо","вода","тепло","огонь","магазин","прилавок","покупатель","продавец","цена","продукт","питание","обед","ужин","чай","кофе"] },
+      { secret: "светофор", close: ["перекрёсток","переход","зебра","пешеход","водитель","автомобиль","машина","дорога","улица","движение","правила","знак","регулировщик","инспектор","полиция","штраф","пробка","трасса","шоссе","сигнал","свет","фонарь","столб","тротуар","бордюр","остановка","автобус","трамвай","такси","велосипед"], medium: ["город","транспорт","скорость","безопасность","опасность","авария","порядок","закон","очередь","время","секунда","минута","внимание","глаз","цвет","красный","жёлтый","зелёный","путь","маршрут"] },
+      { secret: "холодильник", close: ["морозилка","лёд","холод","мороз","продукты","еда","кухня","полка","дверца","компрессор","фреон","температура","молоко","мясо","колбаса","сыр","масло","овощи","фрукты","кастрюля","суп","сок","вода","техника","прибор","розетка","электричество","свет","магнит"], medium: ["дом","квартира","комната","шкаф","ящик","плита","микроволновка","чайник","посуда","тарелка","завтрак","обед","ужин","магазин","покупка","свежесть","запас","зима","лето","тепло"] },
+      { secret: "метро", close: ["поезд","станция","туннель","эскалатор","вагон","рельсы","платформа","перрон","турникет","жетон","билет","проездной","касса","машинист","пассажир","переход","ветка","линия","схема","подземка","вокзал","трамвай","троллейбус","автобус","остановка","пик","толпа","выход","вход"], medium: ["город","транспорт","дорога","путь","маршрут","скорость","время","минута","утро","вечер","работа","учёба","люди","человек","шум","свет","земля","глубина","мост","улица"] },
+      { secret: "пчела", close: ["мёд","улей","пасека","пасечник","соты","нектар","пыльца","цветок","жало","укус","рой","матка","трутень","воск","прополис","оса","шмель","насекомое","крылья","жужжание","луг","поле","клевер","липа","гречиха","сладость","банка","лето","весна","природа"], medium: ["животное","лес","сад","дерево","трава","растение","солнце","тепло","воздух","полёт","работа","труд","польза","лекарство","здоровье","чай","сахар","деревня","дача","семья"] },
+      { secret: "чемодан", close: ["багаж","путешествие","поездка","отпуск","аэропорт","самолёт","вокзал","поезд","ручка","колёсики","молния","замок","рюкзак","сумка","одежда","вещи","паспорт","билет","турист","отель","гостиница","курорт","море","карта","сувенир","таможня","регистрация","рейс","дорога","маршрут"], medium: ["дом","квартира","шкаф","полка","порядок","сборы","список","вес","тяжесть","размер","пластик","ткань","кожа","подарок","воспоминание","лето","отдых","страна","город","граница"] },
+      { secret: "пирамида", close: ["египет","фараон","сфинкс","пустыня","песок","гробница","мумия","саркофаг","камень","блок","фараоны","хеопс","гиза","каир","нил","археолог","раскопки","древность","загадка","тайна","вершина","основание","треугольник","геометрия","фигура","храм","памятник","история","цивилизация","турист"], medium: ["страна","африка","солнце","жара","ветер","время","век","тысячелетие","наука","учёный","музей","искусство","культура","строительство","высота","размер","форма","чудо","мир","земля"] },
+      { secret: "пожарный", close: ["огонь","пожар","пламя","дым","вода","шланг","рукав","машина","сирена","лестница","каска","форма","спасатель","спасение","тревога","вызов","огнетушитель","гидрант","искра","пепел","уголь","жар","опасность","герой","подвиг","служба","часть","команда","бригада","помощь"], medium: ["профессия","работа","человек","мужчина","сила","смелость","риск","защита","безопасность","дом","здание","лес","город","улица","скорость","время","минута","жизнь","здоровье","врач"] },
+      { secret: "скрипка", close: ["смычок","струна","скрипач","музыкант","оркестр","музыка","мелодия","концерт","сцена","зал","ноты","футляр","канифоль","дерево","лак","виолончель","альт","контрабас","гитара","пианино","флейта","дирижёр","симфония","классика","консерватория","урок","слух","звук","искусство","талант"], medium: ["инструмент","вещь","предмет","рука","палец","плечо","песня","ритм","гармония","театр","культура","вечер","праздник","зритель","аплодисменты","запись","радио","школа","творчество","душа"] },
+      { secret: "теплица", close: ["парник","огород","дача","сад","рассада","помидор","огурец","перец","овощи","зелень","урожай","грядка","почва","земля","полив","лейка","вода","плёнка","стекло","каркас","тепло","солнце","свет","удобрение","семена","росток","корень","лист","весна","лето"], medium: ["природа","растение","дерево","цветок","трава","участок","деревня","дом","работа","труд","уход","забота","погода","дождь","ветер","холод","мороз","осень","еда","продукт"] },
+      { secret: "библиотека", close: ["книга","читатель","библиотекарь","полка","стеллаж","читальный","зал","абонемент","формуляр","каталог","архив","литература","роман","сказка","учебник","энциклопедия","словарь","журнал","газета","страница","обложка","текст","автор","писатель","чтение","тишина","знание","наука","школа","университет"], medium: ["здание","комната","стол","стул","лампа","свет","бумага","слово","история","культура","искусство","образование","учёба","урок","студент","ученик","город","улица","порядок","память"] },
+      { secret: "боксёр", close: ["ринг","перчатки","удар","нокаут","раунд","бой","поединок","рефери","судья","тренер","груша","шлем","капа","пояс","чемпион","тяжеловес","спортсмен","бокс","спорт","тренировка","зал","защита","уклон","джеб","хук","апперкот","победа","поражение","турнир","медаль"], medium: ["человек","мужчина","сила","скорость","выносливость","характер","воля","борьба","соревнование","соперник","зритель","арена","стадион","здоровье","тело","рука","кулак","боль","риск","слава"] },
+      { secret: "фотоаппарат", close: ["объектив","снимок","фотография","кадр","вспышка","затвор","линза","штатив","плёнка","карта","память","фотограф","портрет","пейзаж","фокус","резкость","экспозиция","камера","видео","экран","кнопка","аккумулятор","сумка","альбом","рамка","студия","свет","тень","ракурс","момент"], medium: ["техника","прибор","аппарат","вещь","предмет","искусство","творчество","красота","лицо","человек","природа","путешествие","отпуск","праздник","свадьба","история","время","глаз","взгляд","цвет"] },
+      { secret: "мост", close: ["река","берег","опора","пролёт","арка","трос","переправа","дорога","шоссе","трасса","рельсы","поезд","автомобиль","пешеход","вода","канал","залив","пролив","высота","длина","строительство","инженер","бетон","сталь","камень","дерево","тоннель","разводной","фонарь","перила"], medium: ["город","улица","путь","маршрут","движение","транспорт","связь","сторона","край","земля","природа","озеро","море","корабль","лодка","ветер","туман","ночь","свет","архитектура"] },
+      { secret: "парикмахер", close: ["стрижка","волосы","ножницы","расчёска","фен","машинка","бритва","салон","красота","причёска","чёлка","укладка","краска","шампунь","зеркало","кресло","клиент","мастер","цирюльник","барбер","борода","усы","лак","гель","фартук","накидка","локон","коса","стиль","образ"], medium: ["профессия","работа","человек","женщина","мужчина","голова","лицо","рука","вода","чистота","уход","порядок","магазин","город","улица","время","час","встреча","праздник","настроение"] },
+      { secret: "снеговик", close: ["снег","зима","морковка","ведро","метла","шар","ком","холод","мороз","сугроб","двор","дети","ребёнок","игра","варежки","шарф","шапка","угольки","глаза","нос","руки","ветки","оттепель","весна","солнце","лёд","санки","лыжи","коньки","праздник"], medium: ["природа","погода","улица","парк","лес","утро","день","вечер","белый","форма","круг","размер","высота","радость","счастье","семья","друг","воспоминание","сказка","чудо"] },
+      { secret: "маяк", close: ["берег","море","океан","корабль","судно","луч","свет","фонарь","башня","остров","скала","мыс","гавань","порт","шторм","волна","туман","ночь","темнота","ориентир","сигнал","навигация","капитан","моряк","лоцман","высота","лестница","смотритель","опасность","риф"], medium: ["вода","ветер","погода","небо","звезда","путь","дорога","маршрут","помощь","спасение","безопасность","здание","камень","кирпич","окно","стекло","зеркало","время","одиночество","тишина"] },
+      { secret: "кактус", close: ["колючки","иголки","пустыня","горшок","подоконник","растение","цветок","суккулент","мексика","жара","засуха","вода","полив","песок","земля","грунт","зелёный","стебель","корень","окно","солнце","свет","тепло","дом","квартира","комната","текила","агава","алоэ","природа"], medium: ["жизнь","рост","уход","забота","красота","форма","шар","столб","размер","защита","опасность","боль","укол","палец","рука","лето","зима","воздух","подарок","магазин"] },
+      { secret: "детектив", close: ["сыщик","следователь","улика","преступление","тайна","загадка","расследование","подозреваемый","свидетель","алиби","допрос","лупа","отпечатки","досье","полиция","инспектор","агент","шпион","секрет","роман","книга","кино","фильм","шерлок","холмс","напарник","погоня","ловушка","правда","версия"], medium: ["профессия","работа","человек","мужчина","ум","логика","внимание","память","поиск","вопрос","ответ","решение","ошибка","риск","опасность","закон","суд","город","ночь","история"] },
+      { secret: "балкон", close: ["лоджия","квартира","этаж","окно","дверь","перила","ограждение","вид","улица","двор","воздух","ветер","солнце","свет","рассада","цветы","горшки","сушилка","бельё","кресло","столик","чай","утро","вечер","дом","здание","фасад","стена","крыша","высота"], medium: ["комната","жильё","место","пространство","порядок","вещи","хранение","ремонт","стекло","дерево","металл","город","сосед","небо","облако","дождь","снег","лето","зима","отдых"] },
+      { secret: "пират", close: ["корабль","судно","море","океан","остров","клад","сокровища","карта","сундук","золото","монеты","флаг","череп","кости","попугай","повязка","крюк","сабля","пистолет","пушка","абордаж","капитан","команда","палуба","парус","штурвал","якорь","ром","бутылка","приключение"], medium: ["герой","человек","мужчина","история","сказка","книга","фильм","путешествие","поиск","тайна","загадка","опасность","риск","сражение","победа","свобода","ветер","волна","берег","песок"] },
+      { secret: "оранжерея", close: ["теплица","растения","цветы","пальма","орхидея","тропики","сад","ботаника","стекло","купол","влажность","тепло","свет","солнце","полив","земля","почва","листья","деревья","кусты","аромат","садовник","уход","природа","экзотика","парк","музей","экскурсия","весна","лето"], medium: ["здание","дом","комната","зал","пространство","красота","жизнь","рост","вода","воздух","температура","зима","холод","город","культура","наука","работа","отдых","тишина","покой"] }
+    ];
+
+    const COMMON_WORDS = new Set([
+      "человек","время","дело","жизнь","день","рука","работа","слово","место","вопрос","лицо","глаз","страна","друг","сторона","дом","случай","ребёнок","ребенок","сила","конец","вид","система","часть","город","отношение","женщина","деньги","земля","машина","вода","отец","проблема","час","право","нога","решение","дверь","образ","история","власть","закон","война","бог","голос","тысяча","книга","возможность","результат","ночь","стол","имя","область","статья","число","компания","народ","жена","группа","развитие","процесс","суд","условие","средство","начало","свет","пора","путь","душа","уровень","форма","связь","минута","улица","вечер","качество","мысль","дорога","мать","действие","месяц","государство","язык","любовь","взгляд","мама","век","школа","цель","общество","деятельность","организация","президент","комната","порядок","момент","театр","письмо","утро","помощь","ситуация","роль","рубль","смысл","состояние","квартира","орган","внимание","тело","труд","сын","мера","смерть","рынок","программа","задача","предприятие","окно","разговор","правительство","семья","производство","информация","положение","центр","ответ","муж","автор","стена","интерес","федерация","правило","управление","мужчина","идея","партия","совет","счёт","счет","сердце","движение","вещь","материал","неделя","чувство","глава","наука","ряд","газета","причина","плечо","цена","план","речь","точка","основа","товарищ","культура","данные","мнение","документ","институт","ход","проект","встреча","директор","срок","палец","опыт","служба","судьба","девушка","очередь","лес","состав","член","количество","событие","объект","зал","создание","значение","период","шаг","брат","искусство","структура","номер","пример","исследование","гражданин","игра","начальник","рост","тема","принцип","метод","тип","фильм","край","гость","воздух","характер","борьба","использование","размер","образование","мальчик","кровь","район","небо","армия","класс","представитель","участие","девочка","политика","герой","картина","доллар","спина","территория","пол","поле","море","океан","воин","торпеда","эсминец","корабль","самолёт","самолет","танк","солдат","победа","огонь","снег","дождь","ветер","солнце","луна","звезда","гора","река","озеро","дерево","цветок","трава","птица","собака","кошка","рыба","хлеб","молоко","чай","кофе","сахар","соль","мясо","яблоко","телефон","компьютер","интернет","музыка","песня","спорт","футбол","хоккей","врач","больница","лекарство","здоровье","сон","мечта","счастье","радость","страх","боль","правда","ложь","тайна","секрет","ключ","замок","часы","зеркало","лампа","кровать","стул","шкаф","одежда","обувь","шапка","сумка","поезд","автобус","метро","билет","паспорт","карта","банк","магазин","подарок","праздник","лето","зима","весна","осень","пицца","сыр","тесто","печь","ресторан"
+    ]);
+
+    const normalize = (w) => w.trim().toLowerCase().replace(/ё/g, "е");
+
+    function isValidRussianWord(raw) {
+      const w = raw.trim().toLowerCase();
+      if (!/^[а-яё-]{2,28}$/.test(w)) return false;
+      if (w.startsWith("-") || w.endsWith("-") || w.includes("--")) return false;
+      if (COMMON_WORDS.has(w) || COMMON_WORDS.has(normalize(w))) return true;
+
+      for (const t of TOPICS) {
+        if (normalize(t.secret) === normalize(w)) return true;
+        if (t.close.some(x => normalize(x) === normalize(w))) return true;
+        if (t.medium.some(x => normalize(x) === normalize(w))) return true;
+      }
+
+      const vowels = (w.match(/[аеёиоуыэюя]/g) || []).length;
+      if (vowels === 0) return false;
+      if (w.length >= 4 && vowels / w.length < 0.18) return false;
+      if (/[бвгджзклмнпрстфхцчшщ]{5,}/.test(w)) return false;
+      if (/[аеёиоуыэюя]{4,}/.test(w)) return false;
+      if (/(.)\1\1/.test(w)) return false;
+      if (/^[йъыь]/.test(w)) return false;
+
+      return true;
+    }
+
+    let state = {
+      topicIndex: Math.floor(Math.random() * TOPICS.length),
+      customTopic: null,
+      guesses: [],
+      solved: false,
+      hintsUsed: 0
+    };
+
+    function getActiveTopic() {
+      if (state.customTopic && state.customTopic.secret) {
+        return state.customTopic;
+      }
+      return TOPICS[state.topicIndex] || TOPICS[0];
+    }
+
+    function calculateRank(word, usedRanks) {
+      const topic = getActiveTopic();
+      const norm = normalize(word);
+      if (norm === normalize(topic.secret)) return 1;
+
+      const closeList = topic.close || [];
+      const closeIdx = closeList.findIndex(w => normalize(w) === norm);
+      if (closeIdx !== -1) {
+        return Math.max(2, Math.round(5 + (closeIdx / closeList.length) * 275));
+      }
+
+      const medList = topic.medium || [];
+      const medIdx = medList.findIndex(w => normalize(w) === norm);
+      if (medIdx !== -1) {
+        return Math.round(310 + (medIdx / medList.length) * 1150);
+      }
+
+      let hash = 0;
+      const seed = norm + ":" + topic.secret;
+      for (let i = 0; i < seed.length; i++) {
+        hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+        hash |= 0;
+      }
+      let rank = 1520 + (Math.abs(hash) % 7400);
+      while (usedRanks.has(rank)) rank++;
+      return rank;
+    }
+
+    let playerName = localStorage.getItem("ctx_player");
+    if (!playerName) {
+      playerName = "Игрок-" + Math.floor(100 + Math.random() * 900);
+      localStorage.setItem("ctx_player", playerName);
+    }
+    document.getElementById("playerNameDisplay").textContent = playerName;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let roomCode = (urlParams.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!roomCode) {
+      roomCode = Math.random().toString(36).substring(2, 7).toUpperCase();
+      window.history.replaceState({}, "", `${window.location.pathname}?room=${roomCode}`);
+    }
+    document.getElementById("roomCodeDisplay").textContent = roomCode;
+
+    // P2P логика (PeerJS)
+    const HOST_PREFIX = "ctx-office-room-";
+    const hostPeerId = HOST_PREFIX + roomCode;
+    let peer = null;
+    let isHost = false;
+    let hostConn = null;
+    let clientConns = [];
+
+    function updateBadge(text, ok) {
+      const badge = document.getElementById("syncBadge");
+      badge.textContent = text;
+      if (ok) {
+        badge.style.color = "#22c55e";
+        badge.style.borderColor = "rgba(34,197,94,0.4)";
+        badge.style.background = "rgba(34,197,94,0.15)";
+      }
+    }
+
+    function updatePeersUI() {
+      const count = isHost ? (1 + clientConns.filter(c => c.open).length) : (hostConn && hostConn.open ? 2 : 1);
+      document.getElementById("peersCount").textContent = isHost ? count : "В сети";
+    }
+
+    function broadcastState() {
+      if (!isHost) return;
+      clientConns = clientConns.filter(c => c.open);
+      clientConns.forEach(conn => {
+        conn.send({ type: "STATE", state });
+      });
+      updatePeersUI();
+    }
+
+    function initP2P() {
+      if (typeof Peer === "undefined") {
+        updateBadge("Локальный режим", false);
+        render(false);
+        return;
+      }
+
+      // Сначала пробуем стать хостом комнаты
+      peer = new Peer(hostPeerId);
+
+      peer.on("open", () => {
+        isHost = true;
+        updateBadge("P2P Хост (Готов)", true);
+        updatePeersUI();
+        render(false);
+      });
+
+      peer.on("connection", (conn) => {
+        clientConns.push(conn);
+        conn.on("open", () => {
+          updatePeersUI();
+          conn.send({ type: "STATE", state });
+        });
+        conn.on("data", (msg) => {
+          if (!msg || !msg.type) return;
+          if (msg.type === "GUESS") {
+            processGuessFromAny(msg.word, msg.author, false);
+          } else if (msg.type === "HINT") {
+            giveHint(true);
+          } else if (msg.type === "NEW_GAME") {
+            startNewRound(true);
+          } else if (msg.type === "CUSTOM") {
+            applyCustomTopic(msg.secret, msg.closeWords, true);
+          }
+        });
+        conn.on("close", updatePeersUI);
+      });
+
+      peer.on("error", (err) => {
+        // Если ID комнаты уже занят, значит хост уже создан — подключаемся как участник!
+        if (err.type === "unavailable-id") {
+          isHost = false;
+          peer.destroy();
+          connectAsClient();
+        } else {
+          updateBadge("Локальный режим", false);
+        }
+      });
+    }
+
+    function connectAsClient() {
+      peer = new Peer();
+      peer.on("open", () => {
+        hostConn = peer.connect(hostPeerId, { reliable: true });
+        hostConn.on("open", () => {
+          updateBadge("P2P Подключено", true);
+          updatePeersUI();
+          setStatus("Вы подключились к комнате! Можно вводить слова.", "success");
+        });
+        hostConn.on("data", (msg) => {
+          if (msg && msg.type === "STATE") {
+            const prevLen = state.guesses.length;
+            state = msg.state;
+            render(state.guesses.length > prevLen);
+          }
+        });
+        hostConn.on("close", () => {
+          updateBadge("Хост вышел", false);
+          setStatus("Создатель комнаты закрыл вкладку. Обновите страницу, чтобы стать новым хостом.", "error");
+        });
+      });
+    }
+
+    function setStatus(text, type) {
+      const el = document.getElementById("statusMsg");
+      el.textContent = text;
+      el.className = "status-msg " + (type || "");
+    }
+
+    function startNewRound(fromRemote = false) {
+      if (!isHost && hostConn && hostConn.open && !fromRemote) {
+        hostConn.send({ type: "NEW_GAME" });
+        return;
+      }
+      let nextIdx = Math.floor(Math.random() * TOPICS.length);
+      if (TOPICS.length > 1 && nextIdx === state.topicIndex && !state.customTopic) {
+        nextIdx = (nextIdx + 1) % TOPICS.length;
+      }
+      state = {
+        topicIndex: nextIdx,
+        customTopic: null,
+        guesses: [],
+        solved: false,
+        hintsUsed: 0
+      };
+      setStatus("Новое случайное слово загадано! Удачи!", "");
+      render(false);
+      broadcastState();
+    }
+
+    function applyCustomTopic(secretRaw, closeWords, fromRemote = false) {
+      if (!isHost && hostConn && hostConn.open && !fromRemote) {
+        hostConn.send({ type: "CUSTOM", secret: secretRaw, closeWords });
+        return;
+      }
+      state = {
+        topicIndex: 0,
+        customTopic: {
+          secret: secretRaw,
+          close: closeWords,
+          medium: []
+        },
+        guesses: [],
+        solved: false,
+        hintsUsed: 0
+      };
+      setStatus("Новое слово загадано! Отправьте ссылку на комнату коллегам.", "success");
+      render(false);
+      broadcastState();
+    }
+
+    function processGuessFromAny(raw, author, isLocalAction) {
+      const activeTopic = getActiveTopic();
+      const isCustomSecret = normalize(raw) === normalize(activeTopic.secret);
+
+      if (!isCustomSecret && !isValidRussianWord(raw)) {
+        if (isLocalAction) {
+          setStatus(`Слово «${raw}» не найдено в словаре. Введите существующее русское слово.`, "error");
+          const input = document.getElementById("wordInput");
+          input.classList.remove("fx-red");
+          void input.offsetWidth;
+          input.classList.add("fx-red");
+        }
+        return;
+      }
+
+      const norm = normalize(raw);
+      const existing = state.guesses.find(g => normalize(g.word) === norm);
+      if (existing) {
+        if (isLocalAction) {
+          setStatus(`Слово «${existing.word}» уже было (место #${existing.rank}).`, "error");
+        }
+        return;
+      }
+
+      const usedRanks = new Set(state.guesses.map(g => g.rank));
+      const rank = calculateRank(raw, usedRanks);
+      const cleanWord = raw.toLowerCase();
+
+      state.guesses.push({
+        word: cleanWord,
+        rank: rank,
+        author: author,
+        ts: Date.now()
+      });
+
+      if (rank === 1) {
+        state.solved = true;
+        setStatus(`Поздравляем! Секретное слово — «${activeTopic.secret}»!`, "success");
+      } else if (rank <= 300) {
+        setStatus(`Очень горячо! «${cleanWord}» на ${rank}-м месте!`, "success");
+      } else if (rank <= 1500) {
+        setStatus(`Тепло! «${cleanWord}» уже ближе (${rank}-е место).`, "");
+      } else {
+        setStatus(`Далёко (${rank}-е место). Попробуйте другую тему.`, "");
+      }
+
+      render(true);
+      broadcastState();
+    }
+
+    function submitWord() {
+      const input = document.getElementById("wordInput");
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      if (!isHost && hostConn && hostConn.open) {
+        hostConn.send({ type: "GUESS", word: raw, author: playerName });
+        input.value = "";
+        return;
+      }
+
+      processGuessFromAny(raw, playerName, true);
+      input.value = "";
+    }
+
+    function giveHint(fromRemote = false) {
+      if (state.solved) return;
+      if (!isHost && hostConn && hostConn.open && !fromRemote) {
+        hostConn.send({ type: "HINT" });
+        return;
+      }
+      const topic = getActiveTopic();
+      const guessedNorms = new Set(state.guesses.map(g => normalize(g.word)));
+      const candidates = (topic.close || []).filter(w => !guessedNorms.has(normalize(w)));
+      if (candidates.length === 0) {
+        setStatus("Все близкие подсказки уже открыты!", "");
+        return;
+      }
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      const usedRanks = new Set(state.guesses.map(g => g.rank));
+      const rank = calculateRank(pick, usedRanks);
+
+      state.guesses.push({
+        word: pick,
+        rank: rank,
+        author: "Подсказка",
+        ts: Date.now()
+      });
+      state.hintsUsed++;
+      setStatus(`Подсказка добавлена: «${pick}» (#${rank})`, "success");
+      render(true);
+      broadcastState();
+    }
+
+    function createRowElement(item, isLatest, animate) {
+      const row = document.createElement("div");
+      row.className = "word-row" + (isLatest ? " latest" : "");
+
+      let color = "var(--red)";
+      let label = "Далёко";
+      let pillBg = "rgba(239, 68, 68, 0.18)";
+      let widthPct = Math.max(4, 100 - Math.min(96, (item.rank / 5000) * 100));
+
+      if (item.rank === 1) {
+        color = "var(--green)";
+        label = "Угадано!";
+        pillBg = "rgba(34, 197, 94, 0.25)";
+        widthPct = 100;
+      } else if (item.rank <= 300) {
+        color = "var(--green)";
+        label = item.rank <= 50 ? "Обжигает" : "Горячо";
+        pillBg = "rgba(34, 197, 94, 0.18)";
+        widthPct = Math.max(55, 100 - (item.rank / 300) * 45);
+      } else if (item.rank <= 1500) {
+        color = "var(--yellow)";
+        label = "Тепло";
+        pillBg = "rgba(234, 179, 8, 0.18)";
+        widthPct = Math.max(22, 55 - ((item.rank - 300) / 1200) * 33);
+      }
+
+      if (animate && isLatest) {
+        if (item.rank <= 300) row.classList.add("fx-green");
+        else if (item.rank > 1500) row.classList.add("fx-red");
+        else row.classList.add("fx-submit");
+      }
+
+      row.innerHTML = `<div class="progress-fill" style="width:${widthPct}%; background:${color};"></div>
+        <div class="word-left">
+          <span class="word-text">${item.word}</span>
+          <span class="author-tag">${item.author}</span>
+        </div>
+        <div class="word-right">
+          <span class="zone-pill" style="background:${pillBg}; color:${color};">${label}</span>
+          <span class="rank-num" style="color:${color};">${item.rank}</span>
+        </div>`;
+      return row;
+    }
+
+    function render(animateLatest) {
+      document.getElementById("attemptCount").textContent = state.guesses.length;
+      const activeTopic = getActiveTopic();
+
+      const winBanner = document.getElementById("winBanner");
+      if (state.solved) {
+        winBanner.classList.add("show");
+        document.getElementById("winDetails").textContent =
+          `Слово «${activeTopic.secret.toUpperCase()}» разгадано за ${state.guesses.length} попыток!`;
+        if (animateLatest) launchConfetti();
+      } else {
+        winBanner.classList.remove("show");
+      }
+
+      const latestContainer = document.getElementById("latestContainer");
+      const latestSlot = document.getElementById("latestWordSlot");
+      const listLabel = document.getElementById("listLabel");
+      const listEl = document.getElementById("wordsList");
+
+      latestSlot.innerHTML = "";
+      listEl.innerHTML = "";
+
+      if (state.guesses.length === 0) {
+        latestContainer.style.display = "none";
+        listLabel.style.display = "none";
+        return;
+      }
+
+      const byTime = [...state.guesses].sort((a, b) => b.ts - a.ts);
+      const latestItem = byTime[0];
+      latestContainer.style.display = "block";
+      latestSlot.appendChild(createRowElement(latestItem, true, animateLatest));
+
+      const sorted = [...state.guesses].sort((a, b) => a.rank - b.rank);
+      listLabel.style.display = "block";
+      sorted.forEach(item => {
+        listEl.appendChild(createRowElement(item, false, false));
+      });
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#22c55e", "#38bdf8", "#eab308", "#f43f5e", "#a855f7"];
+      const pieces = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 200,
+        r: 4 + Math.random() * 6,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        vx: -2 + Math.random() * 4,
+        vy: 3 + Math.random() * 5
+      }));
+
+      let frames = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          ctx.fillStyle = p.c;
+          ctx.fillRect(p.x, p.y, p.r, p.r * 1.4);
+        });
+        if (++frames < 140) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      tick();
+    }
+
+    const customModal = document.getElementById("customModal");
+    document.getElementById("openCustomBtn").addEventListener("click", () => {
+      customModal.classList.add("open");
+    });
+    document.getElementById("cancelCustomBtn").addEventListener("click", () => {
+      customModal.classList.remove("open");
+    });
+    document.getElementById("saveCustomBtn").addEventListener("click", () => {
+      const secretRaw = document.getElementById("customSecretInput").value.trim().toLowerCase();
+      const closeRaw = document.getElementById("customCloseInput").value;
+      if (!secretRaw || secretRaw.length < 2) {
+        alert("Введите секретное слово!");
+        return;
+      }
+      const closeWords = closeRaw
+        .split(",")
+        .map(s => s.trim().toLowerCase())
+        .filter(s => s.length >= 2 && normalize(s) !== normalize(secretRaw));
+
+      document.getElementById("customSecretInput").value = "";
+      document.getElementById("customCloseInput").value = "";
+      customModal.classList.remove("open");
+      applyCustomTopic(secretRaw, closeWords, false);
+    });
+
+    document.getElementById("submitBtn").addEventListener("click", submitWord);
+    document.getElementById("wordInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitWord();
+      }
+    });
+    document.getElementById("newGameBtn").addEventListener("click", () => startNewRound(false));
+    document.getElementById("winNextBtn").addEventListener("click", () => startNewRound(false));
+    document.getElementById("hintBtn").addEventListener("click", () => giveHint(false));
+
+    document.getElementById("copyLinkBtn").addEventListener("click", () => {
+      navigator.clipboard.writeText(window.location.href);
+      setStatus("Ссылка скопирована! Отправьте её коллегам.", "success");
+    });
+
+    document.getElementById("joinBtn").addEventListener("click", () => {
+      const code = document.getElementById("joinCodeInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (code) {
+        window.location.search = `?room=${code}`;
+      }
+    });
+
+    initP2P();
+  </script>
+</body>
+</html>
