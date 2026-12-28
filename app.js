@@ -99,10 +99,28 @@ let state = {
 const normalize = (w) => w.trim().toLowerCase().replace(/ё/g, "е");
 
 function isValidRussianWord(raw) {
-  const w = raw.trim().toLowerCase();
-  if (!/^[а-яё-]{2,28}$/.test(w)) return false;
-  if (w.startsWith("-") || w.endsWith("-") || w.includes("--")) return false;
-  if ((w.match(/[аеёиоуыэюя]/g) || []).length === 0) return false;
+  const w = raw.trim().toLowerCase().replace(/\s+/g, " ");
+  // 1–3 слова через пробел, только русские буквы и дефис
+  if (!/^[а-яё-]+( [а-яё-]+){0,2}$/.test(w)) return false;
+  // без дефисов по краям и двойных дефисов
+  if (/(^|\s)-|-(?=\s|$)|--/.test(w)) return false;
+
+  // проверяем каждое слово отдельно
+  const parts = w.split(" ");
+  for (const p of parts) {
+    if (p.length < 2) return false;
+    const vowels = (p.match(/[аеёиоуыэюя]/g) || []).length;
+    // короткие слова (тв, днк, мвд) — пропускаем без проверки гласных
+    const isShortAbbr = p.length <= 3;
+    if (!isShortAbbr) {
+      if (vowels === 0) return false;
+      if (p.length >= 4 && vowels / p.length < 0.12) return false;
+      if (/[аеёиоуыэюя]{4,}/.test(p)) return false;
+      if (/(.)\1\1/.test(p)) return false;
+      if (/^[йъыь]/.test(p)) return false;
+    }
+    if (/[бвгджзклмнпрстфхцчшщ]{5,}/.test(p)) return false;
+  }
   return true;
 }
 
