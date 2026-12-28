@@ -383,6 +383,12 @@ h1 {
 .modal-card textarea { min-height: 76px; resize: vertical; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 
+#nameInput {
+  font-size: 1.1rem;
+  text-align: center;
+  font-weight: 700;
+}
+
 #confettiCanvas {
   position: fixed;
   inset: 0;
