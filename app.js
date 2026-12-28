@@ -242,9 +242,9 @@ if (res.error) {
     input.value = "";
     await pollRoomState(false);
   } catch (e) {
-    console.error(e);
-    setStatus("Ошибка отправки слова.", "error");
-  }
+  console.error("submitWord error:", e);
+  setStatus("Ошибка отправки: " + (e.message || e), "error");
+}
 }
 
 async function giveHint() {
