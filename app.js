@@ -179,18 +179,10 @@ async function ensureRoomExists() {
   }
 
   try {
-    await supabaseRequest(
-      "POST",
-      "rooms",
-      {
-        id: roomCode,
-        state: { topicIndex: 0, guesses: [], solved: false, hintsUsed: 0 }
-      },
-      { "Prefer": "resolution=merge-duplicates,return=minimal" }
-    );
+    await rpc("create_room", { p_room: roomCode });
   } catch (e) {
-    console.error("POST rooms failed:", e);
-    setStatus("Не удалось создать комнату. Проверьте RLS на таблице rooms.", "error");
+    console.error("create_room failed:", e);
+    setStatus("Не удалось создать комнату.", "error");
   }
 }
 
