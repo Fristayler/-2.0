@@ -203,15 +203,27 @@ async function submitWord() {
       p_author: playerName
     });
 
-    if (res.error === "duplicate") {
-      setStatus(`Слово «${raw}» уже было.`, "error");
-      input.value = "";
-      return;
-    }
-    if (res.error) {
-      setStatus("Ошибка: " + res.error, "error");
-      return;
-    }
+if (res.error === "duplicate") {
+  setStatus(`Слово «${raw}» уже было.`, "error");
+  input.value = "";
+  return;
+}
+if (res.error === "invalid_word") {
+  const reasons = {
+    verb: "Глаголы не принимаются — только существительные.",
+    verb_past: "Похоже на глагол прошедшего времени. Нужно существительное.",
+    not_in_dictionary: "Такого слова нет в словаре (или это не существительное / множественное число)."
+  };
+  setStatus(reasons[res.reason] || "Слово не подходит.", "error");
+  input.classList.remove("fx-red");
+  void input.offsetWidth;
+  input.classList.add("fx-red");
+  return;
+}
+if (res.error) {
+  setStatus("Ошибка: " + res.error, "error");
+  return;
+}
 
     const { rank, solved } = res;
     const cleanWord = raw.toLowerCase();
