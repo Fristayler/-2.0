@@ -330,7 +330,7 @@ function createRowElement(item, isLatest, animate) {
   row.className = "word-row" + (isLatest ? " latest" : "");
 
   let color = "var(--red)";
-  let label = "Далёко";
+  let label = "Далеко";
   let pillBg = "rgba(248, 113, 113, 0.18)";
   let widthPct = Math.max(4, 100 - Math.min(96, (item.rank / 5000) * 100));
 
