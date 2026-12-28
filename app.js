@@ -6,28 +6,89 @@ const SUPABASE_ANON_KEY = "sb_publishable_HM9gEE6ntFGPKALPvottD5iDuJma";
 const cleanSupabaseUrl = SUPABASE_URL.replace(/\/$/, "");
 
 // =========================================================================
-// ИГРОК
+// НИК ИГРОКА
 // =========================================================================
-let playerName = localStorage.getItem("ctx_player");
-if (!playerName) {
-  playerName = "Игрок-" + Math.floor(100 + Math.random() * 900);
-  localStorage.setItem("ctx_player", playerName);
+let playerName = localStorage.getItem("ctx_player") || "";
+
+function setPlayerName(name) {
+  playerName = name;
+  localStorage.setItem("ctx_player", name);
+  document.getElementById("playerNameDisplay").textContent = name;
 }
-document.getElementById("playerNameDisplay").textContent = playerName;
+
+function promptNameIfNeeded() {
+  if (playerName) {
+    setPlayerName(playerName);
+    return;
+  }
+  const modal = document.getElementById("nameModal");
+  const input = document.getElementById("nameInput");
+  modal.classList.add("open");
+  input.focus();
+
+  const save = () => {
+    const val = input.value.trim();
+    if (val.length < 2) {
+      input.classList.remove("fx-red");
+      void input.offsetWidth;
+      input.classList.add("fx-red");
+      return;
+    }
+    setPlayerName(val);
+    modal.classList.remove("open");
+  };
+
+  document.getElementById("saveNameBtn").onclick = save;
+  input.onkeydown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      save();
+    }
+  };
+}
+
+function openNameModal() {
+  const modal = document.getElementById("nameModal");
+  const input = document.getElementById("nameInput");
+  input.value = playerName || "";
+  modal.classList.add("open");
+  input.focus();
+
+  const save = () => {
+    const val = input.value.trim();
+    if (val.length < 2) {
+      input.classList.remove("fx-red");
+      void input.offsetWidth;
+      input.classList.add("fx-red");
+      return;
+    }
+    setPlayerName(val);
+    modal.classList.remove("open");
+    setStatus("Ник обновлён: " + val, "success");
+  };
+
+  document.getElementById("saveNameBtn").onclick = save;
+  input.onkeydown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      save();
+    }
+  };
+}
 
 // =========================================================================
 // КОМНАТА
 // =========================================================================
 const urlParams = new URLSearchParams(window.location.search);
 let roomCode = (urlParams.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-if (!roomCode) {
+if (!roomCode || roomCode.length < 3) {
   roomCode = Math.random().toString(36).substring(2, 7).toUpperCase();
   window.history.replaceState({}, "", `${window.location.pathname}?room=${roomCode}`);
 }
 document.getElementById("roomCodeDisplay").textContent = roomCode;
 
 // =========================================================================
-// СОСТОЯНИЕ (только то, что реально нужно рендерить)
+// СОСТОЯНИЕ
 // =========================================================================
 let state = {
   guesses: [],
@@ -118,16 +179,24 @@ async function saveRoomState() {
 async function ensureRoomExists() {
   try {
     const rows = await supabaseRequest("GET", `rooms?id=eq.${roomCode}&select=id`);
-    if (!rows || rows.length === 0) {
-      await supabaseRequest(
-        "POST",
-        "rooms",
-        { id: roomCode, state: { topicIndex: 0, guesses: [], solved: false, hintsUsed: 0 } },
-        { "Prefer": "return=minimal" }
-      );
-    }
+    if (rows && rows.length > 0) return;
   } catch (e) {
-    console.error("ensureRoomExists:", e);
+    console.error("GET rooms failed:", e);
+  }
+
+  try {
+    await supabaseRequest(
+      "POST",
+      "rooms",
+      {
+        id: roomCode,
+        state: { topicIndex: 0, guesses: [], solved: false, hintsUsed: 0 }
+      },
+      { "Prefer": "resolution=merge-duplicates,return=minimal" }
+    );
+  } catch (e) {
+    console.error("POST rooms failed:", e);
+    setStatus("Не удалось создать комнату. Проверьте RLS на таблице rooms.", "error");
   }
 }
 
@@ -136,7 +205,6 @@ async function pollRoomState(initial = false) {
   try {
     const rows = await supabaseRequest("GET", `rooms?id=eq.${roomCode}&select=state`);
     if (!rows || rows.length === 0) {
-      if (initial) await ensureRoomExists();
       updateBadge("Supabase Онлайн", true);
       return;
     }
@@ -173,13 +241,14 @@ function setStatus(text, type) {
 }
 
 async function startNewRound() {
+  await ensureRoomExists();
   try {
     await rpc("new_round", { p_room: roomCode });
     setStatus("Новое случайное слово загадано! Удачи!", "");
     await pollRoomState(false);
   } catch (e) {
     console.error(e);
-    setStatus("Не удалось начать новый раунд.", "error");
+    setStatus("Не удалось начать новый раунд: " + (e.message || e), "error");
   }
 }
 
@@ -196,6 +265,8 @@ async function submitWord() {
     return;
   }
 
+  await ensureRoomExists();
+
   try {
     const res = await rpc("guess_word", {
       p_room: roomCode,
@@ -203,28 +274,28 @@ async function submitWord() {
       p_author: playerName
     });
 
-if (res.error === "duplicate") {
-  setStatus(`Слово «${raw}» уже было.`, "error");
-  input.value = "";
-  return;
-}
-if (res.error === "invalid_word") {
-  const reasons = {
-    verb: "Глаголы не принимаются — только существительные.",
-    verb_past: "Похоже на глагол прошедшего времени. Нужно существительное.",
-    plural: "Множественное число не принимается — вводите в единственном.",
-    not_in_dictionary: "Такого слова нет в словаре (или это не существительное)."
-  };
-  setStatus(reasons[res.reason] || "Слово не подходит.", "error");
-  input.classList.remove("fx-red");
-  void input.offsetWidth;
-  input.classList.add("fx-red");
-  return;
-}
-if (res.error) {
-  setStatus("Ошибка: " + res.error, "error");
-  return;
-}
+    if (res.error === "duplicate") {
+      setStatus(`Слово «${raw}» уже было.`, "error");
+      input.value = "";
+      return;
+    }
+    if (res.error === "invalid_word") {
+      const reasons = {
+        verb: "Глаголы не принимаются — только существительные.",
+        verb_past: "Похоже на глагол прошедшего времени. Нужно существительное.",
+        plural: "Множественное число не принимается — вводите в единственном.",
+        not_in_dictionary: "Такого слова нет в словаре (или это не существительное)."
+      };
+      setStatus(reasons[res.reason] || "Слово не подходит.", "error");
+      input.classList.remove("fx-red");
+      void input.offsetWidth;
+      input.classList.add("fx-red");
+      return;
+    }
+    if (res.error) {
+      setStatus("Ошибка: " + res.error, "error");
+      return;
+    }
 
     const { rank, solved } = res;
     const cleanWord = raw.toLowerCase();
@@ -242,13 +313,14 @@ if (res.error) {
     input.value = "";
     await pollRoomState(false);
   } catch (e) {
-  console.error("submitWord error:", e);
-  setStatus("Ошибка отправки: " + (e.message || e), "error");
-}
+    console.error("submitWord error:", e);
+    setStatus("Ошибка отправки: " + (e.message || e), "error");
+  }
 }
 
 async function giveHint() {
   if (state.solved) return;
+  await ensureRoomExists();
   try {
     const res = await rpc("hint_word", { p_room: roomCode });
     if (res.error === "no_hints") {
@@ -263,7 +335,7 @@ async function giveHint() {
     await pollRoomState(false);
   } catch (e) {
     console.error(e);
-    setStatus("Ошибка подсказки.", "error");
+    setStatus("Ошибка подсказки: " + (e.message || e), "error");
   }
 }
 
@@ -400,6 +472,7 @@ document.getElementById("saveCustomBtn").addEventListener("click", async () => {
     .map(s => s.trim().toLowerCase())
     .filter(s => s.length >= 2 && normalize(s) !== normalize(secretRaw));
 
+  await ensureRoomExists();
   try {
     await rpc("set_custom", {
       p_room: roomCode,
@@ -413,7 +486,7 @@ document.getElementById("saveCustomBtn").addEventListener("click", async () => {
     await pollRoomState(false);
   } catch (e) {
     console.error(e);
-    setStatus("Ошибка сохранения своего слова.", "error");
+    setStatus("Ошибка сохранения своего слова: " + (e.message || e), "error");
   }
 });
 
@@ -430,6 +503,7 @@ document.getElementById("wordInput").addEventListener("keydown", (e) => {
 document.getElementById("newGameBtn").addEventListener("click", startNewRound);
 document.getElementById("winNextBtn").addEventListener("click", startNewRound);
 document.getElementById("hintBtn").addEventListener("click", giveHint);
+document.getElementById("changeNameBtn").addEventListener("click", openNameModal);
 document.getElementById("copyLinkBtn").addEventListener("click", () => {
   navigator.clipboard.writeText(window.location.href);
   setStatus("Ссылка скопирована!", "success");
@@ -442,4 +516,5 @@ document.getElementById("joinBtn").addEventListener("click", () => {
 // =========================================================================
 // СТАРТ
 // =========================================================================
+promptNameIfNeeded();
 initStorage();
