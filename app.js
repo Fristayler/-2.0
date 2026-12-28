@@ -102,13 +102,7 @@ function isValidRussianWord(raw) {
   const w = raw.trim().toLowerCase();
   if (!/^[а-яё-]{2,28}$/.test(w)) return false;
   if (w.startsWith("-") || w.endsWith("-") || w.includes("--")) return false;
-  const vowels = (w.match(/[аеёиоуыэюя]/g) || []).length;
-  if (vowels === 0) return false;
-  if (w.length >= 4 && vowels / w.length < 0.18) return false;
-  if (/[бвгджзклмнпрстфхцчшщ]{5,}/.test(w)) return false;
-  if (/[аеёиоуыэюя]{4,}/.test(w)) return false;
-  if (/(.)\1\1/.test(w)) return false;
-  if (/^[йъыь]/.test(w)) return false;
+  if ((w.match(/[аеёиоуыэюя]/g) || []).length === 0) return false;
   return true;
 }
 
