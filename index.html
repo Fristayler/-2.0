@@ -11,6 +11,19 @@
 
   <div class="snow-layer" id="snowLayer"></div>
 
+  <!-- Модалка выбора ника -->
+  <div class="modal-backdrop" id="nameModal">
+    <div class="modal-card">
+      <h3>🎄 Как вас зовут?</h3>
+      <p>Введите ник — его увидят другие игроки в комнате. Можно поменять в любой момент.</p>
+      <input type="text" id="nameInput" placeholder="Например: Снеговик" maxlength="20" />
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="saveNameBtn">Продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка своего слова -->
   <div class="modal-backdrop" id="customModal">
     <div class="modal-card">
       <h3>🎁 Загадать своё слово другу</h3>
@@ -67,7 +80,9 @@
 
     <div class="stats-row">
       <span>Попыток: <strong id="attemptCount">0</strong></span>
-      <span>Вы: <strong id="playerNameDisplay"></strong></span>
+      <span>Вы: <strong id="playerNameDisplay"></strong>
+        <button class="btn" id="changeNameBtn" style="padding:2px 8px; font-size:0.75rem; margin-left:4px;" title="Сменить ник">✎</button>
+      </span>
     </div>
 
     <div id="latestContainer" style="display:none;">
