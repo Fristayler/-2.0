@@ -395,3 +395,73 @@ h1 {
   pointer-events: none;
   z-index: 999;
 }
+
+/* Плавающая кнопка правил */
+.rules-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: linear-gradient(135deg, #1e2a4a, #16213e);
+  color: var(--gold);
+  font-size: 1.6rem;
+  font-weight: 800;
+  cursor: pointer;
+  z-index: 900;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 18px rgba(252, 211, 77, 0.25);
+  transition: transform 0.15s, box-shadow 0.2s, background 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rules-fab:hover {
+  transform: scale(1.08);
+  background: linear-gradient(135deg, #2a3a5e, #1e2a4a);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5), 0 0 26px rgba(252, 211, 77, 0.45);
+}
+.rules-fab:active {
+  transform: scale(0.95);
+}
+
+/* Модалка правил */
+.rules-card {
+  max-width: 520px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+.rules-body {
+  overflow-y: auto;
+  padding-right: 6px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+.rules-body p {
+  margin-bottom: 10px;
+  color: var(--text);
+}
+.rules-body ul {
+  list-style: none;
+  margin: 8px 0 12px;
+  padding: 0;
+}
+.rules-body li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.rules-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.rules-body b {
+  color: var(--gold);
+}
