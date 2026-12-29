@@ -520,5 +520,24 @@ document.getElementById("joinBtn").addEventListener("click", () => {
 // =========================================================================
 // СТАРТ
 // =========================================================================
+// =========================================================================
+// ПРАВИЛА
+// =========================================================================
+const rulesModal = document.getElementById("rulesModal");
+document.getElementById("rulesBtn").addEventListener("click", () => {
+  rulesModal.classList.add("open");
+});
+document.getElementById("closeRulesBtn").addEventListener("click", () => {
+  rulesModal.classList.remove("open");
+});
+rulesModal.addEventListener("click", (e) => {
+  if (e.target === rulesModal) rulesModal.classList.remove("open");
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && rulesModal.classList.contains("open")) {
+    rulesModal.classList.remove("open");
+  }
+});
+
 promptNameIfNeeded();
 initStorage();
