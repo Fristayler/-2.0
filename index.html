@@ -95,7 +95,36 @@
     <div class="section-label" id="listLabel" style="display:none;">Рейтинг близости (по порядку)</div>
     <div id="wordsList"></div>
   </div>
+  
+  <!-- Кнопка Правила (правый нижний угол) -->
+  <button class="rules-fab" id="rulesBtn" title="Правила игры" aria-label="Правила игры">?</button>
 
+  <!-- Модалка Правила -->
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card rules-card">
+      <h3>🎄 Правила игры «Контекстно»</h3>
+      <div class="rules-body">
+        <p><strong>Цель:</strong> угадать секретное слово по смысловой близости.</p>
+        <p><strong>Как играть:</strong> вводите русские существительные в единственном числе и нажимайте Enter. После каждой попытки игра показывает, насколько слово близко к загаданному.</p>
+        <ul>
+          <li><span class="rules-dot" style="background:var(--green)"></span> <b>1–300</b> — горячо, вы почти у цели.</li>
+          <li><span class="rules-dot" style="background:var(--yellow)"></span> <b>301–1500</b> — тепло, слово на правильном пути.</li>
+          <li><span class="rules-dot" style="background:var(--red)"></span> <b>&gt;1500</b> — далёко, попробуйте другую тему.</li>
+          <li><span class="rules-dot" style="background:var(--gold)"></span> <b>1</b> — слово угадано!</li>
+        </ul>
+        <p><strong>Что нельзя вводить:</strong> глаголы («бегать»), множественное число («столы»), слова, которых нет в словаре, и бессмысленные наборы букв.</p>
+        <p><strong>Комната:</strong> нажмите «Ссылка» и отправьте её друзьям — они подключатся к той же игре. Код комнаты виден вверху.</p>
+        <p><strong>Своё слово:</strong> кнопка «🎁 Своё слово» позволяет загадать собственное существительное и список ассоциаций для друзей.</p>
+        <p><strong>Подсказка:</strong> кнопка «💡 Подсказка» добавляет одно близкое слово в список попыток.</p>
+        <p><strong>Новое слово:</strong> кнопка «✨ Новое слово» начинает раунд с другой случайной темы.</p>
+        <p><strong>Ник:</strong> нажмите ✎ рядом с «Вы: ...», чтобы сменить имя.</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="closeRulesBtn">Понятно</button>
+      </div>
+    </div>
+  </div>
   <script src="app.js"></script>
+  
 </body>
 </html>
