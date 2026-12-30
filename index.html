@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Контекстно — угадайте секретное слово по смысловой близости. Играйте с друзьями в одной комнате." />
+  <meta name="theme-color" content="#0a0f1f" />
+  <title>Контекстно 2.0</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>❄️</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
+
+  <!-- Модалка выбора ника -->
+  <div class="modal-backdrop" id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
+    <div class="modal-card">
+      <h3 id="nameModalTitle">🎄 Как вас зовут?</h3>
+      <p>Введите ник — его увидят другие игроки в комнате. Можно поменять в любой момент.</p>
+      <label class="visually-hidden" for="nameInput">Ваш ник</label>
+      <input type="text" id="nameInput" placeholder="Например: Снеговик" maxlength="20" autocomplete="off" spellcheck="false" data-autofocus />
+      <div class="form-error" id="nameError" role="alert" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="saveNameBtn">Продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка своего слова -->
+  <div class="modal-backdrop" id="customModal" role="dialog" aria-modal="true" aria-labelledby="customModalTitle">
+    <div class="modal-card">
+      <h3 id="customModalTitle">🎁 Загадать своё слово другу</h3>
+      <p>Впишите секретное слово и через запятую 5–15 слов-ассоциаций, чтобы игра точно знала, какие слова близки к ответу.</p>
+      <label class="visually-hidden" for="customSecretInput">Секретное слово</label>
+      <input type="text" id="customSecretInput" placeholder="Секретное слово (например: ёлка)" maxlength="40" autocomplete="off" spellcheck="false" data-autofocus />
+      <label class="visually-hidden" for="customCloseInput">Слова-ассоциации через запятую</label>
+      <textarea id="customCloseInput" placeholder="Близкие слова через запятую (например: гирлянда, снег, подарок, дед мороз, мандарин, салют, шампанское)" maxlength="500"></textarea>
+      <div class="field-hint">От 5 до 15 слов через запятую — они помогут точнее оценить близость.</div>
+      <div class="form-error" id="customError" role="alert" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="cancelCustomBtn">Отмена</button>
+        <button type="button" class="btn btn-primary" id="saveCustomBtn">Загадать в комнате</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <header>
+      <h1>❄ Контекстно <span class="badge-mode pending" id="syncBadge" aria-live="polite">Подключение…</span></h1>
+      <div class="header-actions">
+        <button type="button" class="btn btn-custom" id="openCustomBtn">🎁 Своё слово</button>
+        <button type="button" class="btn" id="hintBtn">💡 Подсказка</button>
+        <button type="button" class="btn btn-primary" id="newGameBtn">✨ Новое слово</button>
+      </div>
+    </header>
+
+    <div class="room-bar">
+      <div class="room-info">
+        <span>Комната:</span>
+        <span class="room-code" id="roomCodeDisplay" title="Код комнаты">----</span>
+        <button type="button" class="btn" id="copyLinkBtn" title="Скопировать ссылку-приглашение">🔗 Ссылка</button>
+      </div>
+      <div class="join-box">
+        <label class="visually-hidden" for="joinCodeInput">Код комнаты для входа</label>
+        <input type="text" id="joinCodeInput" placeholder="Код комнаты" maxlength="10" autocomplete="off" spellcheck="false" />
+        <button type="button" class="btn" id="joinBtn">Войти</button>
+      </div>
+    </div>
+
+    <div class="win-banner" id="winBanner" role="status">
+      <h2>🎉 Победа! Слово угадано!</h2>
+      <p id="winDetails" class="win-details"></p>
+      <button type="button" class="btn btn-primary" id="winNextBtn">Сыграть ещё раз</button>
+    </div>
+
+    <div class="legend" aria-label="Шкала близости">
+      <span><i class="dot" style="background:var(--green)"></i> 1–300 (Горячо)</span>
+      <span><i class="dot" style="background:var(--yellow)"></i> 301–1500 (Тепло)</span>
+      <span><i class="dot" style="background:var(--red)"></i> &gt;1500 (Далеко)</span>
+    </div>
+
+    <div class="input-group">
+      <label class="visually-hidden" for="wordInput">Ваше слово</label>
+      <input type="text" id="wordInput" placeholder="Введите слово и нажмите Enter..." autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" />
+      <button type="button" class="btn btn-primary btn-submit" id="submitBtn">Ввод</button>
+    </div>
+
+    <div class="status-msg" id="statusMsg" role="status" aria-live="polite">Угадайте секретное слово по смысловой близости.</div>
+
+    <div class="stats-row">
+      <span class="stat-chip">Попыток: <strong id="attemptCount">0</strong></span>
+      <span class="stat-chip">Подсказок: <strong id="hintsUsedDisplay">0</strong></span>
+      <span class="stat-chip player-chip">Вы: <strong id="playerNameDisplay"></strong>
+        <button type="button" class="icon-btn" id="changeNameBtn" title="Сменить ник" aria-label="Сменить ник">✎</button>
+      </span>
+    </div>
+
+    <div id="latestContainer" hidden>
+      <div class="section-label">Последнее слово</div>
+      <div id="latestWordSlot"></div>
+    </div>
+
+    <div class="section-label" id="listLabel" hidden>Рейтинг близости (по порядку)</div>
+    <div id="wordsList"></div>
+  </main>
+
+  <!-- Кнопка Правила (правый нижний угол) -->
+  <button type="button" class="rules-fab" id="rulesBtn" title="Правила игры" aria-label="Правила игры">?</button>
+
+  <!-- Модалка Правила -->
+  <div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+    <div class="modal-card rules-card">
+      <h3 id="rulesModalTitle">🎄 Правила игры «Контекстно»</h3>
+      <div class="rules-body">
+        <p><strong>Цель:</strong> угадать секретное слово по смысловой близости.</p>
+        <p><strong>Как играть:</strong> вводите русские существительные в единственном числе и нажимайте Enter. После каждой попытки игра показывает, насколько слово близко к загаданному.</p>
+        <ul>
+          <li><span class="rules-dot" style="background:var(--green)"></span> <b>1–300</b> — горячо, вы почти у цели.</li>
+          <li><span class="rules-dot" style="background:var(--yellow)"></span> <b>301–1500</b> — тепло, слово на правильном пути.</li>
+          <li><span class="rules-dot" style="background:var(--red)"></span> <b>&gt;1500</b> — далеко, попробуйте другую тему.</li>
+          <li><span class="rules-dot" style="background:var(--gold)"></span> <b>1</b> — слово угадано!</li>
+        </ul>
+        <p><strong>Что нельзя вводить:</strong> глаголы («бегать»), множественное число («столы»), слова, которых нет в словаре, и бессмысленные наборы букв.</p>
+        <p><strong>Комната:</strong> нажмите «Ссылка» и отправьте её друзьям — они подключатся к той же игре. Код комнаты виден вверху.</p>
+        <p><strong>Своё слово:</strong> кнопка «🎁 Своё слово» позволяет загадать собственное существительное и список из 5–15 ассоциаций для друзей.</p>
+        <p><strong>Подсказка:</strong> кнопка «💡 Подсказка» добавляет одно близкое слово в список попыток. Количество использованных подсказок видно в статистике.</p>
+        <p><strong>Новое слово:</strong> кнопка «✨ Новое слово» начинает раунд с другой случайной темы для всех игроков комнаты.</p>
+        <p><strong>Ник:</strong> нажмите ✎ рядом с «Вы: ...», чтобы сменить имя. Ваши попытки подсвечиваются в списке.</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="closeRulesBtn">Понятно</button>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
